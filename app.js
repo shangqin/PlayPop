@@ -93,7 +93,7 @@ function render(c){
  const k=w/360;
  context.setTransform(k,0,0,k,0,0);
  const state=s||c.demo;
- draw(context,g,state,state.phase,true,h/k);
+ draw(context,g,state,state.phase,true,h/k,!s);
 }
 function select(i){
  if(i!==active){const prev=cards[active];if(prev.s&&!prev.s.ended)log('leave',prev.g.id);reset(prev);render(prev)}

@@ -72,7 +72,7 @@ function car(c,x,y,color,enemy){
  c.fillStyle='#273252';rounded(c,x-17,y-15,34,15,5);
  c.fillStyle=enemy?'#ffdb7c':'#f8fffb';rounded(c,x-19,y+13,12,5,2);rounded(c,x+7,y+13,12,5,2);
 }
-export function draw(c,g,s,t,live,h=500){
+export function draw(c,g,s,t,live,h=500,showDemoInput=false){
  const yshift=Math.min(18,Math.max(-10,(h-500)*.05));
  c.clearRect(0,0,360,h);c.save();c.translate(0,yshift);
  const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,g.bg);bg.addColorStop(.56,g.bg);bg.addColorStop(1,'#101525');c.fillStyle=bg;c.fillRect(0,-25,360,h+50);
@@ -121,6 +121,18 @@ export function draw(c,g,s,t,live,h=500){
   [1,2,0].forEach((v,i)=>{c.fillStyle=colors[v];rounded(c,37+i*119,cy-46,46,29,9);label(c,String(v+1),60+i*119,cy-26,13,'#17202f')});
   (live?s.tiles:[0,1,2]).forEach((v,i)=>{const x=60+i*119;c.fillStyle='#24304f';rounded(c,x-46,cy+11,92,89,17);c.fillStyle=colors[v];circle(c,x,cy+55,28);label(c,String(v+1),x,cy+63,23,'#17202f',850)});
  }
+ if(showDemoInput){
+  const cue=demoTouch(g,s,h);
+  if(cue){
+   const p=cue.progress, r=10+24*p;
+   c.save();
+   c.globalAlpha=(1-p)*.86;c.fillStyle='#101520';circle(c,cue.x,cue.y,8);
+   c.strokeStyle='#0c1220';c.lineWidth=5;c.beginPath();c.arc(cue.x,cue.y,r,0,Math.PI*2);c.stroke();
+   c.strokeStyle='#fff';c.lineWidth=2.4;c.stroke();
+   c.globalAlpha=(1-p)*.95;c.fillStyle=g.accent;circle(c,cue.x,cue.y,4);
+   c.restore();
+  }
+ }
  c.restore();
 }
 
@@ -144,12 +156,29 @@ export function demoAdvance(g,s,dt){
  }else if(g.type==='switch'&&next>.8){
   const i=s.tiles.findIndex((v,j)=>v!==[1,2,0][j]);if(i>=0)x=(i+.5)*120;
  }
- if(x>=0){act(g,s,x,false);s.botLast=s.age}
+ if(x>=0){s.botTouch={at:s.age,x,phase:s.phase,depth:s.blocks.length};act(g,s,x,false);s.botLast=s.age}
 }
 export function takeover(g,demo,restart=false){
  if(restart||!demo||demo.ended)return player(g);
  const s={...demo,last:-20,feedback:''};
- delete s.botLast;delete s.demoDone;
+ delete s.botLast;delete s.demoDone;delete s.botTouch;
  s.blocks=demo.blocks.map(b=>({...b}));s.tiles=demo.tiles.slice();
  return s;
+}
+
+export function demoTouch(g,s,h){
+ const tap=s?.botTouch;if(!tap)return null;
+ const age=s.age-tap.at+(s.demoDone||0),duration=.66;
+ if(age<0||age>=duration)return null;
+ const mid=h*.45,k=clamp(h/500,.8,1.4);
+ const col=lane(tap.x);let x=180,y=mid;
+ switch(g.type){
+  case 'dodge': x=62+col*118;y=mid+131*k;break;
+  case 'stack': x=65+swing(tap.phase,2.4)*230;y=mid+115*k-30*(tap.depth+2)+15;break;
+  case 'ring': {const a=ring(tap.phase)*Math.PI*2;x=180+74*Math.cos(a);y=mid+10*k+74*Math.sin(a);break}
+  case 'hoop': x=55+swing(tap.phase,2.15)*250;y=mid+100*k+8;break;
+  case 'tap': x=60+col*119;y=mid+6*k+Math.sin(tap.phase*9)*4;break;
+  case 'switch': x=60+col*119;y=mid-8*k+55;break;
+ }
+ return {x,y,progress:age/duration};
 }

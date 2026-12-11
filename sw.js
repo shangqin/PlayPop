@@ -1,6 +1,6 @@
 const scope=new URL(self.registration.scope);
 const prefix='playpop-'+scope.pathname+'-';
-const cacheName=prefix+'20261211-2';
+const cacheName=prefix+'20261211-3';
 const assets=['./','index.html','style.css','app.js','games.js','manifest.webmanifest','icons/icon.svg','icons/icon-192.png','icons/icon-512.png'];
 const scopeURL=f=>new URL(f,scope).href;
 const cacheable=new Set(assets.map(scopeURL));

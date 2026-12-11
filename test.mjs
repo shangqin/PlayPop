@@ -29,3 +29,24 @@ for(const game of games){
  assert.equal(bot.ended,'win',game.id);
 }
 console.log('6 局自动试玩通关，接手状态克隆，从头玩清零。');
+const {demoTouch,draw}=await import('./games.js');
+for(const game of games){
+ const s=player(game);
+ assert.equal(demoTouch(game,s,680),null);
+ for(let f=0;f<1200&&!s.botTouch;f++)demoAdvance(game,s,1/60);
+ assert.ok(s.botTouch,game.id);
+ for(const height of [530,730]){
+  const cue=demoTouch(game,s,height);
+  assert.ok(cue.x>0&&cue.x<360&&cue.y>0&&cue.y<height,game.id);
+  const seen=[];
+  const fn=()=>{};
+  const fake=new Proxy({}, {get:(_,p)=>p==='arc'?((...a)=>seen.push(a)):p==='createLinearGradient'?(()=>({addColorStop:fn})):fn});
+  draw(fake,game,s,s.phase,true,height,true);
+  const yshift=Math.min(18,Math.max(-10,(height-500)*.05));
+  // draw uses the same translated coordinate system for the ripple and artwork.
+  assert.ok(seen.some(([x,y,r])=>Math.abs(x-cue.x)<.001&&Math.abs(y-cue.y)<.001&&Math.abs(r-10)<.01),game.id+': touch ring'+yshift);
+ }
+ assert.equal(demoTouch(game,takeover(game,s),700),null);
+ s.age+=.7; assert.equal(demoTouch(game,s,700),null);
+}
+console.log('全部六局：点击位置、触点绘制、接手清除和触点超时测试通过。');
