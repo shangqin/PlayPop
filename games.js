@@ -1,9 +1,10 @@
+import {campaignLevels,fresh,campaignTick,campaignAct,campaignDraw,plan,move,marker} from './campaigns.js';
 export const creators={
  neon:{name:'霓虹工坊',mark:'N',bio:'做那些来不及想、手已经先动了的街机。'},
  soft:{name:'软着陆',mark:'S',bio:'给忙碌的人做一口就能吃完的小玩具。'},
  orbit:{name:'轨道事务所',mark:'O',bio:'喜欢节奏、精确时机和一点点宇宙噪声。'}
 };
-export const games=[
+export const games=[...campaignLevels,
  {id:'night-run',type:'dodge',name:'夜班飞车',en:'NIGHT RUN',author:'neon',icon:'▰',tag:'反应',hook:'躲过 5 辆车。点哪条线，就换到哪条线。',action:'点击换道',accent:'#daff67',bg:'#10112a',goal:5,limit:13},
  {id:'tower',type:'stack',name:'布丁摩天楼',en:'SOFT STACK',author:'soft',icon:'▤',tag:'时机',hook:'对准下层，点一下落下。接稳 4 块布丁。',action:'放下布丁',accent:'#ffd46e',bg:'#471e39',goal:4,limit:17},
  {id:'orbit',type:'ring',name:'轨道接力',en:'ORBIT SYNC',author:'orbit',icon:'◎',tag:'节奏',hook:'光点经过亮区时点按。命中 3 次。',action:'点击同步',accent:'#6affdf',bg:'#0d2438',goal:3,limit:17},
@@ -21,11 +22,13 @@ export const colors=['#ff8b81','#ffe47b','#78f1d4'];
 export function player(g,previewElapsed=0){
  const initial={age:0,phase:previewElapsed,points:0,tries:0,ended:'',last:-20,feedback:'',lane:1,checked:0,hp:2,blocks:[{x:180,w:125}],tiles:[0,1,2]};
  if(g.type==='dodge')initial.phase=0;
+ if(g.series)initial.c=fresh(g);
  return initial;
 }
 export function tick(g,s,dt){
  if(s.ended)return;
  s.age+=dt;s.phase+=dt;
+ if(g.series)campaignTick(g,s,dt);
  if(g.type==='dodge'){
   while(s.checked<road.length && s.age >= .93+s.checked*1.28){
    const hit=road[s.checked]===s.lane;
@@ -38,8 +41,9 @@ export function tick(g,s,dt){
  }
  if(s.age>=g.limit&&!s.ended)s.ended='lose';
 }
-export function act(g,s,x,keyboard=false){
+export function act(g,s,x,keyboard=false,y=240,h=500){
  if(s.ended)return;
+ if(g.series){campaignAct(g,s,x,y,h,keyboard);return}
  const l=keyboard?1:lane(x);
  if(g.type==='dodge'){s.lane=keyboard?(s.lane+1)%3:l;return}
  if(g.type==='switch'){
@@ -80,7 +84,9 @@ export function draw(c,g,s,t,live,h=500,showDemoInput=false){
  c.fillStyle=g.accent;c.globalAlpha=.82;circle(c,267,mid-81*k,45*k);c.globalAlpha=1;
  for(let i=0;i<32;i++){const x=(i*91+17)%360,y=(i*37)%Math.floor(h*.58)+36;c.fillStyle=i%3===0?g.accent:'#fff';c.globalAlpha=.23;circle(c,x,y,i%4===0?1.2:.75)}c.globalAlpha=1;
  label(c,g.en,180,Math.max(78,mid-101*k),12,'#fff0ee',820);
- if(g.type==='dodge'){
+ if(g.series){
+  campaignDraw(c,g,s,h,{round:rounded,label,dot:circle});
+ }else if(g.type==='dodge'){
   c.fillStyle='#18182e';shape(c,[[91,mid-76*k],[269,mid-76*k],[337,mid+133*k],[23,mid+133*k]]);
   for(let i=0;i<2;i++){c.strokeStyle='#5c5b7e';c.lineWidth=2;c.setLineDash([8,9]);c.lineDashOffset=-(t*42)%17;c.beginPath();c.moveTo(144+i*72,mid-76*k);c.lineTo(121+i*118,mid+130*k);c.stroke()}c.setLineDash([]);
   const age=live?s.age:(t%1.8)*.52,i=live?s.checked:0,rem=.93+i*1.28-age;
@@ -142,6 +148,13 @@ export function demoAdvance(g,s,dt){
  if(s.ended) return;
  const next=s.age-(s.botLast??0);
  let x=-1;
+ if(g.series){
+  if(next>(g.type==='light'?.57:.68)){
+   const p=plan(g,s);
+   if(p){s.botTouch={at:s.age,index:p.index};move(g,s,p.index);s.botLast=s.age}
+  }
+  return;
+ }
  if(g.type==='dodge'){
   const n=s.checked, arrives=.93+n*1.28-s.age;
   if(arrives<.43&&road[n]===s.lane)x=((s.lane+1)%3+.5)*120;
@@ -161,7 +174,8 @@ export function demoAdvance(g,s,dt){
 export function takeover(g,demo,restart=false){
  if(restart||!demo||demo.ended)return player(g);
  const s={...demo,last:-20,feedback:''};
- delete s.botLast;delete s.demoDone;delete s.botTouch;
+ delete s.botLast;delete s.demoDone;delete s.botTouch;delete s.routeCache;
+ if(demo.c)s.c=JSON.parse(JSON.stringify(demo.c));
  s.blocks=demo.blocks.map(b=>({...b}));s.tiles=demo.tiles.slice();
  return s;
 }
@@ -170,6 +184,7 @@ export function demoTouch(g,s,h){
  const tap=s?.botTouch;if(!tap)return null;
  const age=s.age-tap.at+(s.demoDone||0),duration=.66;
  if(age<0||age>=duration)return null;
+ if(g.series)return {...marker(g,tap,h),progress:age/duration};
  const mid=h*.45,k=clamp(h/500,.8,1.4);
  const col=lane(tap.x);let x=180,y=mid;
  switch(g.type){

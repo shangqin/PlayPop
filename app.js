@@ -1,15 +1,34 @@
+import {collections} from './campaigns.js';
+import {createMusic} from './music.js';
 import {creators,games,player,tick,act,draw,ghost,demoAdvance,takeover} from './games.js';
 const $=s=>document.querySelector(s),feed=$('#feed'),sheet=$('#sheet'),body=$('#sheet-body');
 const button=(klass,label,html='')=>'<button class="'+klass+'" aria-label="'+label+'">'+(html||label)+'</button>';
 const jump=(g,i)=>'<button class="jump" data-index="'+i+'"><span class="chip" style="background:'+g.accent+'">'+g.icon+'</span><span><strong>'+g.name+'</strong><small>'+creators[g.author].name+' · '+g.tag+'</small></span></button>';
 const prefers=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let active=0,muted=true,ctxAudio,toastId,frame,visible=true,ready=false;
+let active=0,muted=true,toastId,frame,visible=true,ready=false;
 const stored=(key,init)=>{try{return JSON.parse(localStorage.getItem(key))??init}catch{return init}};
 const store=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val))}catch{}};
 let liked=new Set(stored('swipe-arcade-likes',[])),events=stored('swipe-arcade-events',[]);
 function log(type,id){events.push([type,id]);if(events.length>500)events=events.slice(-500);store('swipe-arcade-events',events)}
 function toast(s){clearTimeout(toastId);$('#toast').textContent=s;toastId=setTimeout(()=>$('#toast').textContent='',2300)}
-function tone(win){if(muted)return;try{ctxAudio??=new (window.AudioContext||window.webkitAudioContext)();ctxAudio.resume();const v=ctxAudio.createOscillator(),gain=ctxAudio.createGain();v.frequency.value=win?640:260;v.type='sine';gain.gain.setValueAtTime(.07,ctxAudio.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ctxAudio.currentTime+.2);v.connect(gain).connect(ctxAudio.destination);v.start();v.stop(ctxAudio.currentTime+.22)}catch{}}
+const music=createMusic();
+let musicIntent=0;
+const cleared=new Set(stored('playpop-cleared',[]));
+function tone(win){if(!muted)music.effect(win)}
+function chooseLevel(i){sheet.close();go(i,false)}
+function groupView(id){
+ const c=collections.find(x=>x.id===id);if(!c)return;
+ const rows=games.map((g,i)=>g.series===id?[g,i]:null).filter(Boolean);
+ const done=rows.filter(([g])=>cleared.has(g.id)).length;
+ show(c.name,'<p>'+c.hook+'</p><p class="eyebrow">已通关 '+done+' / '+c.count+'</p>'+rows.map(([g,i])=>'<button class="jump" data-index="'+i+'"><span class="chip" style="background:'+g.accent+'">'+g.level+'</span><span><strong>'+g.subtitle+'</strong><small>'+(cleared.has(g.id)?'已通关':'可试玩')+'</small></span></button>').join(''));
+ body.querySelectorAll('[data-index]').forEach(btn=>btn.onclick=()=>chooseLevel(+btn.dataset.index));
+}
+function library(){
+ show('游戏合集','<p>一屏一关。可以自由选关，通关记录只保存在本机。</p>'+collections.map(c=>'<button class="jump" data-series="'+c.id+'"><span class="chip" style="background:'+c.accent+'">'+c.icon+'</span><span><strong>'+c.name+'</strong><small>'+c.tag+' · '+c.count+' 关</small></span></button>').join('')+'<p class="eyebrow">经典短局</p>'+games.map((g,i)=>g.series?'':jump(g,i)).join(''));
+ body.querySelectorAll('[data-series]').forEach(btn=>btn.onclick=()=>groupView(btn.dataset.series));
+ body.querySelectorAll('[data-index]').forEach(btn=>btn.onclick=()=>chooseLevel(+btn.dataset.index));
+}
+$('#library').onclick=library;
 const cards=games.map((g,i)=>{
  const el=document.createElement('article');
  el.className='scene';el.setAttribute('aria-label',g.name);
@@ -17,12 +36,14 @@ const cards=games.map((g,i)=>{
  el.innerHTML='<canvas class="art" aria-hidden="true"></canvas>'+button('playfield','操作：'+g.name)+
  '<div class="feedback"><span class="pill state">演示中</span><span class="pill meter">'+g.tag+'</span></div>'+
  '<div class="info"><div class="meta">'+button('author','查看'+creators[g.author].name+'的作品','<span class="avatar">'+creators[g.author].mark+'</span>'+creators[g.author].name)+'<span class="tag">短局 · '+g.tag+'</span></div>'+
- '<h2>'+g.name+'</h2><p>'+g.hook+'</p><div class="actions">'+button('play','从头玩')+'</div></div><div class="sideacts">'+button('sub like','收藏','♡<small>收藏</small>')+button('sub share','复制场景链接','↗<small>分享</small>')+'</div>'+
- '<div class="banner" hidden role="status"><strong></strong><p></p>'+button('again','再玩一次')+''+'</div>';
+ '<h2>'+g.name+'</h2>'+(g.series?'<p class="level">第 '+g.level+' / '+g.total+' 关 · '+g.subtitle+'</p>':'')+'<p>'+g.hook+'</p><div class="actions">'+button('play','从头玩')+(g.series?button('sub levels','选关'):'')+'</div></div><div class="sideacts">'+button('sub like','收藏','♡<small>收藏</small>')+button('sub share','复制场景链接','↗<small>分享</small>')+'</div>'+
+ '<div class="banner" hidden role="status"><strong></strong><p></p>'+button('again','再玩一次')+(g.series&&g.level<g.total?button('advance','下一关'):'')+'</div>';
  feed.append(el);
  const canvas=el.firstElementChild,c={g,el,canvas,context:canvas.getContext('2d'),s:null,demo:player(g),result:false,lastStatus:'',lastMeter:''};
  const q=s=>el.querySelector(s);
- q('.playfield').addEventListener('click',e=>{const b=canvas.getBoundingClientRect();take(i,e.detail?((e.clientX-b.left)/b.width*360):180,!e.detail)});
+ q('.playfield').addEventListener('click',e=>{const b=canvas.getBoundingClientRect();const h=b.height/b.width*360,shift=Math.min(18,Math.max(-10,(h-500)*.05));take(i,e.detail?((e.clientX-b.left)/b.width*360):180,!e.detail,(e.clientY-b.top)/b.width*360-shift,h)});
+ q('.levels')?.addEventListener('click',()=>groupView(g.series));
+ q('.advance')?.addEventListener('click',()=>{const j=games.findIndex(x=>x.series===g.series&&x.level===g.level+1);if(j>=0)go(j,false)});
  q('.play').addEventListener('click',()=>startOver(i));
  q('.author').addEventListener('click',()=>profile(g.author));
  q('.like').addEventListener('click',()=>{liked.has(g.id)?liked.delete(g.id):liked.add(g.id);store('swipe-arcade-likes',[...liked]);likeLabel(c);toast(liked.has(g.id)?'已收藏到本机':'已取消收藏')});
@@ -31,7 +52,16 @@ const cards=games.map((g,i)=>{
  likeLabel(c);
  return c;
 });
-$('#sound').onclick=()=>{muted=!muted;$('#sound').setAttribute('aria-pressed',String(!muted));$('#sound').setAttribute('aria-label',muted?'打开声音':'关闭声音');if(!muted)tone(true);toast(muted?'已静音':'声音已开')};
+$('#sound').onclick=async()=>{
+ const k=++musicIntent;muted=!muted;
+ if(muted)music.mute();
+ const ok=muted||await music.enable(cards[active].g.type);
+ if(k!==musicIntent)return;
+ if(!ok)muted=true;
+ if(!muted)music.select(cards[active].g.type);
+ $('#sound').setAttribute('aria-pressed',String(!muted));
+ $('#sound').setAttribute('aria-label',muted?'开启配乐':'关闭配乐');toast(!ok?'浏览器暂未允许播放':muted?'已静音':'配乐已开，滑动会切歌');
+};
 function likeLabel(c){const b=c.el.querySelector('.like'),x=liked.has(c.g.id);b.innerHTML=x?'♥<small>已收藏</small>':'♡<small>收藏</small>';b.setAttribute('aria-pressed',String(x))}
 function show(title,html){
  body.innerHTML='<button class="close">关闭</button><p class="eyebrow">PLAYPOP</p><h2>'+title+'</h2>'+html;
@@ -42,8 +72,8 @@ function show(title,html){
  };
 }
 function profile(id){
- const a=creators[id],children=games.map((g,i)=>g.author===id?jump(g,i):'').join('');
- log('author',id);show(a.name,'<p>'+a.bio+'</p><p class="eyebrow">该作者的所有作品 · '+games.filter(g=>g.author===id).length+'</p>'+children);
+ const a=creators[id],children=games.map((g,i)=>g.author===id&&(!g.series||g.level===1)?jump(g,i):'').join('');
+ log('author',id);show(a.name,'<p>'+a.bio+'</p><p class="eyebrow">该作者的所有作品 · '+games.filter(g=>g.author===id&&(!g.series||g.level===1)).length+'</p>'+children);
  body.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>{sheet.close();go(+b.dataset.index)});
 }
 async function copy(g){
@@ -58,11 +88,11 @@ function startOver(i){
  if(i!==active)return;
  const c=cards[i];reset(c);c.s=takeover(c.g,c.demo,true);log('start',c.g.id);render(c);display(c);
 }
-function take(i,x,key=false){
+function take(i,x,key=false,y=240,h=500){
  const c=cards[i];if(i!==active||sheet.open||c.s?.ended)return;
  if(!c.s){c.s=takeover(c.g,c.demo);log('start',c.g.id)}
  const prior=c.s.points;
- act(c.g,c.s,x,key&&!['tap'].includes(c.g.type));
+ act(c.g,c.s,x,key&&c.g.type!=='tap',y,h);
  if(c.s.points>prior)tone(true);
  render(c);display(c);
 }
@@ -77,9 +107,11 @@ function display(c){
  if(right!==c.lastMeter){c.el.querySelector('.meter').textContent=right;c.lastMeter=right}
  if(s?.ended&&!c.result){
   c.result=true;log('finish',g.id);
+  if(s.ended==='win'&&g.series){cleared.add(g.id);store('playpop-cleared',[...cleared])}
   const b=c.el.querySelector('.banner');
   b.querySelector('strong').textContent=s.ended==='win'?'拿下这一局！':'差一点，下局见';
   b.querySelector('p').textContent='完成 '+s.points+' / '+g.goal+' · 可以重试，也可以上滑';
+  if(b.querySelector('.advance'))b.querySelector('.advance').hidden=s.ended!=='win';
   b.hidden=false;
  }
 }
@@ -95,10 +127,17 @@ function render(c){
  const state=s||c.demo;
  draw(context,g,state,state.phase,true,h/k,!s);
 }
+function warm(i){
+ for(let j=0;j<cards.length;j++){
+  const c=cards[j];
+  if(Math.abs(j-i)<=1)render(c);
+  else if(c.canvas.width!==1||c.canvas.height!==1){c.canvas.width=1;c.canvas.height=1}
+ }
+}
 function select(i){
  if(i!==active){const prev=cards[active];if(prev.s&&!prev.s.ended)log('leave',prev.g.id);reset(prev);render(prev)}
- active=i;
- $('#index').textContent=String(i+1).padStart(2,'0')+' / 06';
+ active=i;warm(i);music.select(cards[i].g.type);
+ $('#index').textContent=String(i+1).padStart(2,'0')+' / '+cards.length;
  if(ready&&location.hash!=='#'+cards[i].g.id)history.replaceState(null,'','#'+cards[i].g.id);
  log('view',cards[i].g.id);
 }
@@ -135,10 +174,10 @@ function loop(now){
  }
  frame=requestAnimationFrame(loop);
 }
-document.addEventListener('visibilitychange',()=>{visible=!document.hidden;last=performance.now()});
-window.addEventListener('resize',()=>{cards.forEach(render);go(active,false)},{passive:true});
+document.addEventListener('visibilitychange',()=>{visible=!document.hidden;music.visible(visible);last=performance.now()});
+window.addEventListener('resize',()=>{warm(active);go(active,false)},{passive:true});
 const at=games.findIndex(g=>'#'+g.id===location.hash);
-cards.forEach(render);if(at>0)go(at,false);else select(0);ready=true;
+if(at>0)go(at,false);else select(0);ready=true;
 window.addEventListener('hashchange',()=>{const j=games.findIndex(g=>'#'+g.id===location.hash);if(j>=0)go(j,false)});
 frame=requestAnimationFrame(loop);
 

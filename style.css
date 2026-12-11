@@ -44,3 +44,5 @@ dialog{border:1px solid #454c61;border-radius:24px;padding:22px;background:#171c
  .sideacts{right:max(18px,calc(50% - 285px))}
  .banner{width:min(80%,370px);margin-inline:auto}
 }
+#library{padding:5px 8px;min-width:42px;font-size:.79rem}.info .level{font-size:.8rem;color:var(--accent);font-weight:800;letter-spacing:.04em}.banner .advance{background:var(--accent);color:#12151a;font-weight:900}.banner .advance[hidden]{display:none}.banner:has(.advance:not([hidden])) .again{background:#353d50;color:#fff}
+@media(max-width:420px){.mobile-tagline{display:none}.top .brand{padding-right:7px}.top .icon{font-size:.75rem}}

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {games,creators,player,tick,act,ghost} from './games.js';
-assert.equal(games.length,6);assert.equal(new Set(games.map(g=>g.id)).size,6);
+assert.equal(games.length,18);assert.equal(new Set(games.map(g=>g.id)).size,18);
+const original=games.filter(g=>!g.series);
 assert.equal(Object.keys(creators).length,3);
-for(const g of games){
+for(const g of original){
  const s=player(g);tick(g,s,g.limit+.2);assert.equal(s.ended,'lose',g.type);
  const w=player(g);const set=()=>{w.age+=.5};
  switch(g.type){
@@ -17,7 +18,7 @@ for(const g of games){
 }
 console.log('6 个游戏通过胜利和失败路径测试。');
 const {demoAdvance,takeover}=await import('./games.js');
-for(const game of games){
+for(const game of original){
  const bot=player(game);
  for(let i=0;i<50;i++)demoAdvance(game,bot,1/60);
  const hand=takeover(game,bot);
@@ -30,7 +31,7 @@ for(const game of games){
 }
 console.log('6 局自动试玩通关，接手状态克隆，从头玩清零。');
 const {demoTouch,draw}=await import('./games.js');
-for(const game of games){
+for(const game of original){
  const s=player(game);
  assert.equal(demoTouch(game,s,680),null);
  for(let f=0;f<1200&&!s.botTouch;f++)demoAdvance(game,s,1/60);
@@ -50,3 +51,25 @@ for(const game of games){
  s.age+=.7; assert.equal(demoTouch(game,s,700),null);
 }
 console.log('全部六局：点击位置、触点绘制、接手清除和触点超时测试通过。');
+const {layout,collections}=await import('./campaigns.js');
+const {sfxScore,trackIds}=await import('./music.js');
+assert.equal(collections.length,3);
+for(const c of collections)assert.deepEqual(games.filter(g=>g.series===c.id).map(g=>g.level),[1,2,3,4]);
+for(const g of games){
+ assert.ok(sfxScore(g.type),g.type);
+ const s=player(g);
+ for(let i=0;i<850&&!s.botTouch&&!s.ended;i++)demoAdvance(g,s,1/60);
+ assert.ok(demoTouch(g,s,680),g.id);
+ if(g.series){
+  const handed=takeover(g,s);assert.equal(handed.points,s.points);assert.deepEqual(handed.c,s.c);assert.notEqual(handed.c,s.c);
+  assert.equal(demoTouch(g,handed,680),null);assert.equal(takeover(g,s,true).points,0);
+  const dims=layout(g,680);
+  const test=player(g);
+  if(g.type==='cargo')act(g,test,dims.left+dims.step/2,false,dims.top+140,680),assert.equal(test.c.tray.length,1);
+  if(g.type==='light')act(g,test,dims.left+dims.step/2,false,dims.top+154,680),assert.equal(test.c.power[0],1);
+  for(let i=0;i<5500&&!s.ended;i++)demoAdvance(g,s,1/60);
+  assert.equal(s.ended,'win',g.id);
+ }
+}
+assert.equal(trackIds.length,9);
+console.log('三套合集共 12 关都可通关；自动触点、接手状态和九个原创配乐定义通过。');
