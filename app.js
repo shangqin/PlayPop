@@ -18,7 +18,7 @@ const cards=games.map((g,i)=>{
  '<div class="feedback"><span class="pill state">演示中</span><span class="pill meter">'+g.tag+'</span></div>'+
  '<div class="info"><div class="meta">'+button('author','查看'+creators[g.author].name+'的作品','<span class="avatar">'+creators[g.author].mark+'</span>'+creators[g.author].name)+'<span class="tag">短局 · '+g.tag+'</span></div>'+
  '<h2>'+g.name+'</h2><p>'+g.hook+'</p><div class="actions">'+button('play','从头玩')+'</div></div><div class="sideacts">'+button('sub like','收藏','♡<small>收藏</small>')+button('sub share','复制场景链接','↗<small>分享</small>')+'</div>'+
- '<div class="banner" hidden role="status"><strong></strong><p></p>'+button('again','再玩一次')+button('forward','下一局')+'</div>';
+ '<div class="banner" hidden role="status"><strong></strong><p></p>'+button('again','再玩一次')+''+'</div>';
  feed.append(el);
  const canvas=el.firstElementChild,c={g,el,canvas,context:canvas.getContext('2d'),s:null,demo:player(g),result:false,lastStatus:'',lastMeter:''};
  const q=s=>el.querySelector(s);
@@ -28,15 +28,10 @@ const cards=games.map((g,i)=>{
  q('.like').addEventListener('click',()=>{liked.has(g.id)?liked.delete(g.id):liked.add(g.id);store('swipe-arcade-likes',[...liked]);likeLabel(c);toast(liked.has(g.id)?'已收藏到本机':'已取消收藏')});
  q('.share').addEventListener('click',()=>copy(g));
  q('.again').addEventListener('click',()=>{log('replay',g.id);startOver(i);q('.playfield').focus({preventScroll:true})});
- q('.forward').addEventListener('click',()=>go((i+1)%games.length));
  likeLabel(c);
  return c;
 });
-$('#catalog').innerHTML=games.map(jump).join('');
-$('#catalog').addEventListener('click',e=>{const b=e.target.closest('button[data-index]');if(b)go(+b.dataset.index)});
-$('#prev').onclick=()=>go(active-1);$('#next').onclick=()=>go(active+1);
 $('#sound').onclick=()=>{muted=!muted;$('#sound').setAttribute('aria-pressed',String(!muted));$('#sound').setAttribute('aria-label',muted?'打开声音':'关闭声音');if(!muted)tone(true);toast(muted?'已静音':'声音已开')};
-$('#guide').onclick=()=>show('怎么玩','<p>向上滑切下一局，向下滑回看。每局自动试玩。点画面直接接手并保留进度，也可以点「从头玩」清零。点作者名可看该作者的全部试玩作品。</p><p>在电脑上也可以用方向键切场景、空格操作。试玩事件只保存在当前浏览器，不上传。</p><button class="jump" id="stats">查看本机试玩记录</button>');
 function likeLabel(c){const b=c.el.querySelector('.like'),x=liked.has(c.g.id);b.innerHTML=x?'♥<small>已收藏</small>':'♡<small>收藏</small>';b.setAttribute('aria-pressed',String(x))}
 function show(title,html){
  body.innerHTML='<button class="close">关闭</button><p class="eyebrow">PLAYPOP</p><h2>'+title+'</h2>'+html;
@@ -104,8 +99,6 @@ function select(i){
  if(i!==active){const prev=cards[active];if(prev.s&&!prev.s.ended)log('leave',prev.g.id);reset(prev);render(prev)}
  active=i;
  $('#index').textContent=String(i+1).padStart(2,'0')+' / 06';
- $('#prev').disabled=i===0;$('#next').disabled=i===5;
- document.querySelectorAll('#catalog .jump').forEach((el,j)=>el.classList.toggle('current',j===i));
  if(ready&&location.hash!=='#'+cards[i].g.id)history.replaceState(null,'','#'+cards[i].g.id);
  log('view',cards[i].g.id);
 }

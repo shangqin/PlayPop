@@ -30,3 +30,17 @@ dialog{border:1px solid #454c61;border-radius:24px;padding:22px;background:#171c
 @media(max-width:860px){.top{justify-content:start;padding-left:max(11px,env(safe-area-inset-left));padding-right:max(11px,env(safe-area-inset-right))}.top .counter{margin-left:auto}}
 @media(max-width:360px){.mobile-tagline{display:none}.top .counter{padding:5px}.sideacts{right:8px}.info{padding-left:13px}}
 @media(max-height:620px){.info{padding-top:22px;padding-bottom:calc(43px + env(safe-area-inset-bottom))}.info h2{font-size:23px}.info p{font-size:.81rem}.sideacts{bottom:calc(62px + env(safe-area-inset-bottom))}}
+
+/* Immersive feed: no bottom navigation, full-height stage on every screen. */
+.layout{display:block;width:100%;padding:0;min-height:100dvh}
+.phone{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}
+.info{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.sideacts{bottom:calc(32px + env(safe-area-inset-bottom))}
+@media(min-width:861px){
+ .art{width:min(100%,64dvh);margin-inline:auto;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+ .top{width:min(100%,640px);margin-inline:auto}
+ .feedback{width:min(calc(100% - 28px),570px);margin-inline:auto}
+ .info{padding-inline:max(18px,calc(50% - 250px))}
+ .sideacts{right:max(18px,calc(50% - 285px))}
+ .banner{width:min(80%,370px);margin-inline:auto}
+}
