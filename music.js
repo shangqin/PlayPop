@@ -1,5 +1,6 @@
 // Original short loops, synthesized locally; no audio files or outside requests.
 const songs={
+ merge:[92,'triangle',[48,52,53,50],[72,76,79,83,81,77,74,77]],
  cargo:[88,'sine',[48,53,55,50],[72,76,79,76,74,77,81,77]],
  port:[108,'triangle',[45,48,43,41],[69,72,76,72,67,71,74,71]],
  light:[122,'triangle',[38,41,36,43],[62,65,69,65,64,67,72,67]],

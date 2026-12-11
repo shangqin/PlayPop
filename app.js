@@ -101,7 +101,7 @@ function display(c){
  let left='自动试玩 · 点画面接手',right=c.demo.points+'/'+g.goal;
  if(s){
   left=s.ended?(s.ended==='win'?'挑战成功':'本局结束'):(s.age-s.last<.8&&s.feedback?s.feedback:'挑战中');
-  right=s.points+'/'+g.goal+' · '+Math.max(0,Math.ceil(g.limit-s.age))+' 秒';
+  right=s.points+'/'+g.goal+' · '+(g.type==='merge'?'剩 '+s.c.steps+' 步':Math.max(0,Math.ceil(g.limit-s.age))+' 秒');
  }
  if(left!==c.lastStatus){c.el.querySelector('.state').textContent=left;c.lastStatus=left}
  if(right!==c.lastMeter){c.el.querySelector('.meter').textContent=right;c.lastMeter=right}
@@ -110,7 +110,7 @@ function display(c){
   if(s.ended==='win'&&g.series){cleared.add(g.id);store('playpop-cleared',[...cleared])}
   const b=c.el.querySelector('.banner');
   b.querySelector('strong').textContent=s.ended==='win'?'拿下这一局！':'差一点，下局见';
-  b.querySelector('p').textContent='完成 '+s.points+' / '+g.goal+' · 可以重试，也可以上滑';
+  b.querySelector('p').textContent=s.ended==='lose'&&g.type==='merge'?s.feedback:'完成 '+s.points+' / '+g.goal+' · 可以重试，也可以上滑';
   if(b.querySelector('.advance'))b.querySelector('.advance').hidden=s.ended!=='win';
   b.hidden=false;
  }

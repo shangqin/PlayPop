@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {games,creators,player,tick,act,ghost} from './games.js';
-assert.equal(games.length,18);assert.equal(new Set(games.map(g=>g.id)).size,18);
+assert.equal(games.length,24);assert.equal(new Set(games.map(g=>g.id)).size,24);
 const original=games.filter(g=>!g.series);
 assert.equal(Object.keys(creators).length,3);
 for(const g of original){
@@ -53,8 +53,8 @@ for(const game of original){
 console.log('全部六局：点击位置、触点绘制、接手清除和触点超时测试通过。');
 const {layout,collections}=await import('./campaigns.js');
 const {sfxScore,trackIds}=await import('./music.js');
-assert.equal(collections.length,3);
-for(const c of collections)assert.deepEqual(games.filter(g=>g.series===c.id).map(g=>g.level),[1,2,3,4]);
+assert.equal(collections.length,4);
+for(const c of collections)assert.deepEqual(games.filter(g=>g.series===c.id).map(g=>g.level),Array.from({length:c.count},(_,i)=>i+1));
 for(const g of games){
  assert.ok(sfxScore(g.type),g.type);
  const s=player(g);
@@ -71,5 +71,17 @@ for(const g of games){
   assert.equal(s.ended,'win',g.id);
  }
 }
-assert.equal(trackIds.length,9);
-console.log('三套合集共 12 关都可通关；自动触点、接手状态和九个原创配乐定义通过。');
+assert.equal(trackIds.length,10);
+console.log('四套合集共 18 关都可通关；自动触点、接手状态和十个原创配乐定义通过。');
+const {solveMerge,mergeLayout}=await import('./merge.js');
+const postal=games.filter(g=>g.type==='merge');assert.equal(postal.length,6);
+assert.deepEqual(postal.map(g=>solveMerge(g)?.steps),[2,7,7,9,10,14]);
+const demo=player(postal[0]), area=mergeLayout(685);
+act(postal[0],demo,area.x+30,false,area.top+22,685);assert.equal(demo.c.selected,0);assert.equal(demo.c.steps,4);
+act(postal[0],demo,area.x+96,false,area.top+22,685);assert.equal(demo.c.board[1],'b');assert.equal(demo.c.steps,3);
+act(postal[0],demo,255,false,area.order+22,685);assert.equal(demo.ended,'win');assert.equal(demo.points,1);
+const late=player(postal[5]);tick(postal[5],late,180);assert.equal(late.ended,'');
+act(postal[5],late,180,false,area.supply+22,685);assert.equal(late.c.cursor,0);assert.equal(late.c.steps,14);
+act(postal[5],late,255,false,area.order+22,685);assert.equal(late.c.order,1);
+assert.equal(solveMerge(postal[5],{...late.c,steps:12}),null);
+console.log('甜点邮局：六关最短解已验证，坐标操作、满格保护、限步和无倒计时通过。');

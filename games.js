@@ -39,7 +39,7 @@ export function tick(g,s,dt){
    if(s.checked===road.length){s.ended=s.points===g.goal?'win':'lose';break}
   }
  }
- if(s.age>=g.limit&&!s.ended)s.ended='lose';
+ if(g.type!=='merge'&&s.age>=g.limit&&!s.ended)s.ended='lose';
 }
 export function act(g,s,x,keyboard=false,y=240,h=500){
  if(s.ended)return;
@@ -83,7 +83,7 @@ export function draw(c,g,s,t,live,h=500,showDemoInput=false){
  const mid=h*.45,k=clamp(h/500,.8,1.4);
  c.fillStyle=g.accent;c.globalAlpha=.82;circle(c,267,mid-81*k,45*k);c.globalAlpha=1;
  for(let i=0;i<32;i++){const x=(i*91+17)%360,y=(i*37)%Math.floor(h*.58)+36;c.fillStyle=i%3===0?g.accent:'#fff';c.globalAlpha=.23;circle(c,x,y,i%4===0?1.2:.75)}c.globalAlpha=1;
- label(c,g.en,180,Math.max(78,mid-101*k),12,'#fff0ee',820);
+ if(g.type!=='merge')label(c,g.en,180,Math.max(78,mid-101*k),12,'#fff0ee',820);
  if(g.series){
   campaignDraw(c,g,s,h,{round:rounded,label,dot:circle});
  }else if(g.type==='dodge'){
