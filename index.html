@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="乐玩"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#0b0e14"><meta name="description" content="乐玩 PlayPop：刷到就玩。六个一屏即玩的微游戏。"><title>乐玩 · PlayPop</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="layout">
+<aside class="rail"><a class="brand" href="./"><span class="logo">▶</span> 乐玩<span class="edition">试玩季 01</span></a><div><p class="eyebrow">PLAYPOP / 试玩版</p><h1>刷到就玩</h1><p>不用下载，不等开场。<br>点一下，这一幕就由你接手。</p><p class="keyhint">↑ ↓ 切换场景 · 空格操作</p></div><footer>6 个场景 · 3 组虚拟创作者</footer></aside>
+<section class="phone" aria-label="竖屏游戏流">
+<header class="top"><a class="brand" href="./"><span class="logo">▶</span> 乐玩</a><span class="mobile-tagline">刷到就玩</span><span id="index" class="counter"></span><button id="install" class="icon" aria-label="安装乐玩">安装</button><button id="full" hidden class="icon" aria-label="全屏">⛶</button><button id="sound" class="icon" aria-label="打开声音" aria-pressed="false">♪</button></header>
+<div id="feed" class="feed" tabindex="0" aria-label="上下滚动切换游戏"></div>
+<nav class="dock" aria-label="游戏流导航"><button id="prev">▴ <span>上一局</span></button><button id="guide">怎么玩</button><button id="next">▾ <span>下一局</span></button></nav>
+</section>
+<aside class="catalog"><p class="eyebrow">精选场景</p><div id="catalog"></div></aside>
+</main><dialog id="sheet"><div id="sheet-body"></div></dialog><div id="toast" role="status" class="toast"></div>
+<script type="module" src="app.js"></script></body></html>
