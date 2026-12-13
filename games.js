@@ -1,3 +1,4 @@
+import {strategyPoints} from './strategy.js';
 import {campaignLevels,fresh,campaignTick,campaignAct,campaignDraw,plan,move,marker} from './campaigns.js';
 export const creators={
  neon:{name:'霓虹工坊',mark:'N',bio:'做那些来不及想、手已经先动了的街机。'},
@@ -23,6 +24,7 @@ export function player(g,previewElapsed=0){
  const initial={age:0,phase:previewElapsed,points:0,tries:0,ended:'',last:-20,feedback:'',lane:1,checked:0,hp:2,blocks:[{x:180,w:125}],tiles:[0,1,2]};
  if(g.type==='dodge')initial.phase=0;
  if(g.series)initial.c=fresh(g);
+ if(g.untimed)initial.points=strategyPoints(g,initial);
  return initial;
 }
 export function tick(g,s,dt){
@@ -39,7 +41,7 @@ export function tick(g,s,dt){
    if(s.checked===road.length){s.ended=s.points===g.goal?'win':'lose';break}
   }
  }
- if(g.type!=='merge'&&s.age>=g.limit&&!s.ended)s.ended='lose';
+ if(!g.untimed&&g.type!=='merge'&&s.age>=g.limit&&!s.ended)s.ended='lose';
 }
 export function act(g,s,x,keyboard=false,y=240,h=500){
  if(s.ended)return;
@@ -83,7 +85,7 @@ export function draw(c,g,s,t,live,h=500,showDemoInput=false){
  const mid=h*.45,k=clamp(h/500,.8,1.4);
  c.fillStyle=g.accent;c.globalAlpha=.82;circle(c,267,mid-81*k,45*k);c.globalAlpha=1;
  for(let i=0;i<32;i++){const x=(i*91+17)%360,y=(i*37)%Math.floor(h*.58)+36;c.fillStyle=i%3===0?g.accent:'#fff';c.globalAlpha=.23;circle(c,x,y,i%4===0?1.2:.75)}c.globalAlpha=1;
- if(g.type!=='merge')label(c,g.en,180,Math.max(78,mid-101*k),12,'#fff0ee',820);
+ if(!g.untimed&&g.type!=='merge')label(c,g.en,180,Math.max(78,mid-101*k),12,'#fff0ee',820);
  if(g.series){
   campaignDraw(c,g,s,h,{round:rounded,label,dot:circle});
  }else if(g.type==='dodge'){
@@ -149,7 +151,7 @@ export function demoAdvance(g,s,dt){
  const next=s.age-(s.botLast??0);
  let x=-1;
  if(g.series){
-  if(next>(g.type==='light'?.57:.68)){
+  if(next>(g.untimed?(g.type==='depot'?.32:.53):g.type==='merge'&&g.level===1&&s.c.selected>=0?1.55:g.type==='light'?.57:.68)){
    const p=plan(g,s);
    if(p){s.botTouch={at:s.age,index:p.index};move(g,s,p.index);s.botLast=s.age}
   }

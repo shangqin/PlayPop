@@ -1,6 +1,7 @@
+import {strategyBooks,strategyFresh,strategyHit,strategyMove,strategyPlan,strategyMarker,drawStrategy} from './strategy.js';
 import {mergeBook,mergeFresh,mergeHit,mergeMove,mergePlan,mergeMarker,drawMerge} from './merge.js';
 // Original PlayPop levels; the data and artwork are not taken from the referenced games.
-const books=[mergeBook,
+const books=[...strategyBooks,mergeBook,
  {id:'cargo',type:'cargo',name:'云端收纳',en:'CLOUD SORT',tag:'三消整理',author:'soft',accent:'#ffcc91',bg:'#36203f',icon:'✦',hook:'点每列最底下一格取货，同类凑 3 个会清空；托盘满就失败。',levels:[
  ['先收哪一箱',{rows:['AAA','CBB','ACC','ABA'],cap:5}],
  ['交叉堆栈',{rows:['ABAB','CDABA','BBCD','ACDAB'],cap:5}],
@@ -23,9 +24,10 @@ const books=[mergeBook,
 const bound=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const collections=books.map(({levels,...b})=>({...b,count:levels.length}));
 export const campaignLevels=Array.from({length:Math.max(...books.map(b=>b.levels.length))},(_,i)=>books.filter(b=>b.levels[i]).map(({levels,...b})=>{
- const [subtitle,rules]=levels[i];return {...b,id:b.id+'-'+(i+1),series:b.id,level:i+1,total:levels.length,subtitle,rules,goal:b.type==='cargo'?rules.rows.join('').length:b.type==='port'?rules.board.join('').replaceAll('.','').length:b.type==='merge'?rules.orders.length:rules.waves.length,limit:b.type==='light'?40:90};
+ const [subtitle,rules]=levels[i];return {...b,id:b.id+'-'+(i+1),series:b.id,level:i+1,total:levels.length,subtitle,rules,goal:rules.goal??(b.type==='cargo'?rules.rows.join('').length:b.type==='port'?rules.board.join('').replaceAll('.','').length:b.type==='merge'?rules.orders.length:rules.waves.length),limit:b.type==='light'?40:90};
 })).flat();
 export function fresh(g){
+ if(g.untimed)return strategyFresh(g);
  if(g.type==='merge')return mergeFresh(g);
  if(g.type==='cargo')return {rows:g.rules.rows.map(s=>[...s]),tray:[]};
  if(g.type==='port')return {board:g.rules.board.join('').split(''),mistakes:0};
@@ -63,6 +65,7 @@ export function layout(g,h){
  return {step,n,left:(360-n*step)/2,top:h*.45-(g.type==='port'?110:g.type==='cargo'?65:80)};
 }
 export function campaignAct(g,s,x,y,h,keyboard=false){
+ if(g.untimed)return strategyHit(g,s,x,y,h,keyboard);
  if(g.type==='merge'){mergeHit(g,s,x,y,h,keyboard);return}
  const L=layout(g,h),col=Math.floor((x-L.left)/L.step);
  let j=col;
@@ -75,6 +78,7 @@ export function campaignAct(g,s,x,y,h,keyboard=false){
  move(g,s,j);
 }
 export function move(g,s,j){
+ if(g.untimed)return strategyMove(g,s,j);
  if(g.type==='merge'){mergeMove(g,s,j);return}
  if(s.ended||j<0)return;
  const c=s.c;
@@ -108,6 +112,7 @@ export function campaignTick(g,s,dt){
  if(c.wave===g.rules.waves.length)s.ended='win';
 }
 export function plan(g,s){
+ if(g.untimed)return strategyPlan(g,s);
  if(g.type==='merge')return mergePlan(g,s);
  const c=s.c;let i=-1;
  if(g.type==='cargo'){
@@ -119,6 +124,7 @@ export function plan(g,s){
  return i<0?null:{index:i};
 }
 export function marker(g,when,h){
+ if(g.untimed)return strategyMarker(g,when.index,h);
  if(g.type==='merge')return mergeMarker(when.index,h);
  const {step,left,top}=layout(g,h),i=when.index;
  if(g.type==='port')return {x:left+(i%4+.5)*step,y:top+((i>>2)+.5)*step};
@@ -126,6 +132,8 @@ export function marker(g,when,h){
  return {x:left+(i+.5)*step,y:top+154};
 }
 export function campaignDraw(c,g,s,h,paint){
+ if(g.untimed)return drawStrategy(c,g,s,h,paint);
+ if(g.untimed)return drawStrategy(c,g,s,h,paint);
  if(g.type==='merge'){drawMerge(c,g,s,h,paint);return}
  const {round,label,dot}=paint, a=s.c;
  const {step,n,left,top}=layout(g,h);

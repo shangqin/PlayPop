@@ -1,3 +1,4 @@
+import {strategyUndo,strategyKeys} from './strategy.js';
 import {collections} from './campaigns.js';
 import {createMusic} from './music.js';
 import {creators,games,player,tick,act,draw,ghost,demoAdvance,takeover} from './games.js';
@@ -36,12 +37,13 @@ const cards=games.map((g,i)=>{
  el.innerHTML='<canvas class="art" aria-hidden="true"></canvas>'+button('playfield','操作：'+g.name)+
  '<div class="feedback"><span class="pill state">演示中</span><span class="pill meter">'+g.tag+'</span></div>'+
  '<div class="info"><div class="meta">'+button('author','查看'+creators[g.author].name+'的作品','<span class="avatar">'+creators[g.author].mark+'</span>'+creators[g.author].name)+'<span class="tag">短局 · '+g.tag+'</span></div>'+
- '<h2>'+g.name+'</h2>'+(g.series?'<p class="level">第 '+g.level+' / '+g.total+' 关 · '+g.subtitle+'</p>':'')+'<p>'+g.hook+'</p><div class="actions">'+button('play','从头玩')+(g.series?button('sub levels','选关'):'')+'</div></div><div class="sideacts">'+button('sub like','收藏','♡<small>收藏</small>')+button('sub share','复制场景链接','↗<small>分享</small>')+'</div>'+
+ '<h2>'+g.name+'</h2>'+(g.series?'<p class="level">第 '+g.level+' / '+g.total+' 关 · '+g.subtitle+'</p>':'')+'<p>'+g.hook+'</p><div class="actions">'+button('play','从头玩')+(g.series?button('sub levels','选关'):'')+(g.untimed?'<button class="sub undo" type="button" disabled>撤销</button>':'')+'</div></div><div class="sideacts">'+button('sub like','收藏','♡<small>收藏</small>')+button('sub share','复制场景链接','↗<small>分享</small>')+'</div>'+
  '<div class="banner" hidden role="status"><strong></strong><p></p>'+button('again','再玩一次')+(g.series&&g.level<g.total?button('advance','下一关'):'')+'</div>';
  feed.append(el);
  const canvas=el.firstElementChild,c={g,el,canvas,context:canvas.getContext('2d'),s:null,demo:player(g),result:false,lastStatus:'',lastMeter:''};
  const q=s=>el.querySelector(s);
  q('.playfield').addEventListener('click',e=>{const b=canvas.getBoundingClientRect();const h=b.height/b.width*360,shift=Math.min(18,Math.max(-10,(h-500)*.05));take(i,e.detail?((e.clientX-b.left)/b.width*360):180,!e.detail,(e.clientY-b.top)/b.width*360-shift,h)});
+ q('.undo')?.addEventListener('click',()=>{if(i===active&&c.s&&strategyUndo(g,c.s)){render(c);display(c)}});
  q('.levels')?.addEventListener('click',()=>groupView(g.series));
  q('.advance')?.addEventListener('click',()=>{const j=games.findIndex(x=>x.series===g.series&&x.level===g.level+1);if(j>=0)go(j,false)});
  q('.play').addEventListener('click',()=>startOver(i));
@@ -90,18 +92,25 @@ function startOver(i){
 }
 function take(i,x,key=false,y=240,h=500){
  const c=cards[i];if(i!==active||sheet.open||c.s?.ended)return;
- if(!c.s){c.s=takeover(c.g,c.demo);log('start',c.g.id)}
+ if(!c.s&&c.demo.ended){startOver(i);return}
+ if(!c.s){c.s=takeover(c.g,c.demo);c.s.justHanded=true;log('start',c.g.id)}
  const prior=c.s.points;
  act(c.g,c.s,x,key&&c.g.type!=='tap',y,h);
+ delete c.s.justHanded;
  if(c.s.points>prior)tone(true);
  render(c);display(c);
 }
 function display(c){
  const {s,g}=c;
- let left='自动试玩 · 点画面接手',right=c.demo.points+'/'+g.goal;
+ let left=c.demo.ended?'演示完成 · 点一下从头玩':'自动试玩 · 点画面接手',right=c.demo.points+'/'+g.goal;
  if(s){
   left=s.ended?(s.ended==='win'?'挑战成功':'本局结束'):(s.age-s.last<.8&&s.feedback?s.feedback:'挑战中');
   right=s.points+'/'+g.goal+' · '+(g.type==='merge'?'剩 '+s.c.steps+' 步':Math.max(0,Math.ceil(g.limit-s.age))+' 秒');
+ }
+ if(g.untimed){
+  const a=s||c.demo;
+  right=g.type==='depot'?'泊位 '+a.points+'/'+g.goal+' · '+a.c.moves+' 步':'亮 '+(g.goal-a.points)+' 盏 · '+a.c.moves+' 步';
+  c.el.querySelector('.undo').disabled=!s||!s.c.history.length||!!s.ended;
  }
  if(left!==c.lastStatus){c.el.querySelector('.state').textContent=left;c.lastStatus=left}
  if(right!==c.lastMeter){c.el.querySelector('.meter').textContent=right;c.lastMeter=right}
@@ -156,6 +165,11 @@ feed.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTim
 feed.addEventListener('scrollend',settle,{passive:true});
 document.addEventListener('keydown',e=>{
  if(sheet.open||e.metaKey||e.ctrlKey||e.altKey)return;
+ const c=cards[active],k=e.key.toLowerCase();
+ if(c.g.untimed&&c.s&&!c.s.ended&&!e.target.closest('button,a,input')&&['w','a','s','d','z',' '].includes(k)){
+  e.preventDefault();if(k==='z'){if(!e.repeat)strategyUndo(c.g,c.s)}else if(!e.repeat)strategyKeys(c.g,c.s,k);
+  render(c);display(c);return;
+ }
  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();go(active+(['ArrowDown','PageDown'].includes(e.key)?1:-1))}
  if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,input')){e.preventDefault();const c=cards[active];take(active,c.g.type==='tap'?60+ghost(c.s?.phase??c.demo.phase)*120:180,true)}
  if(['1','2','3'].includes(e.key)&&!e.repeat&&!e.target.closest('input'))take(active,(+e.key-.5)*120,false);

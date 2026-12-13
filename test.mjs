@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {games,creators,player,tick,act,ghost} from './games.js';
-assert.equal(games.length,24);assert.equal(new Set(games.map(g=>g.id)).size,24);
+assert.equal(games.length,34);assert.equal(new Set(games.map(g=>g.id)).size,34);
 const original=games.filter(g=>!g.series);
 assert.equal(Object.keys(creators).length,3);
 for(const g of original){
@@ -53,7 +53,7 @@ for(const game of original){
 console.log('全部六局：点击位置、触点绘制、接手清除和触点超时测试通过。');
 const {layout,collections}=await import('./campaigns.js');
 const {sfxScore,trackIds}=await import('./music.js');
-assert.equal(collections.length,4);
+assert.equal(collections.length,6);
 for(const c of collections)assert.deepEqual(games.filter(g=>g.series===c.id).map(g=>g.level),Array.from({length:c.count},(_,i)=>i+1));
 for(const g of games){
  assert.ok(sfxScore(g.type),g.type);
@@ -62,7 +62,7 @@ for(const g of games){
  assert.ok(demoTouch(g,s,680),g.id);
  if(g.series){
   const handed=takeover(g,s);assert.equal(handed.points,s.points);assert.deepEqual(handed.c,s.c);assert.notEqual(handed.c,s.c);
-  assert.equal(demoTouch(g,handed,680),null);assert.equal(takeover(g,s,true).points,0);
+  assert.equal(demoTouch(g,handed,680),null);assert.equal(takeover(g,s,true).points,player(g).points);
   const dims=layout(g,680);
   const test=player(g);
   if(g.type==='cargo')act(g,test,dims.left+dims.step/2,false,dims.top+140,680),assert.equal(test.c.tray.length,1);
@@ -71,8 +71,8 @@ for(const g of games){
   assert.equal(s.ended,'win',g.id);
  }
 }
-assert.equal(trackIds.length,10);
-console.log('四套合集共 18 关都可通关；自动触点、接手状态和十个原创配乐定义通过。');
+assert.equal(trackIds.length,12);
+console.log('六套合集共 28 关都可通关；自动触点、接手状态和十二个原创配乐定义通过。');
 const {solveMerge,mergeLayout}=await import('./merge.js');
 const postal=games.filter(g=>g.type==='merge');assert.equal(postal.length,6);
 assert.deepEqual(postal.map(g=>solveMerge(g)?.steps),[2,7,7,9,10,14]);
@@ -85,3 +85,30 @@ act(postal[5],late,180,false,area.supply+22,685);assert.equal(late.c.cursor,0);a
 act(postal[5],late,255,false,area.order+22,685);assert.equal(late.c.order,1);
 assert.equal(solveMerge(postal[5],{...late.c,steps:12}),null);
 console.log('甜点邮局：六关最短解已验证，坐标操作、满格保护、限步和无倒计时通过。');
+
+const {solveDepot,solveCircuit,strategyMarker,strategyUndo}=await import('./strategy.js');
+for(const [type,steps] of Object.entries({depot:[10,17,26,42,59],circuit:[3,7,11,15,20]})){
+ const stages=games.filter(g=>g.type===type);
+ assert.equal(stages.length,5);
+ for(const [i,g] of stages.entries()){
+  const s=player(g),route=type==='depot'?solveDepot(g):solveCircuit(s.c.rows,g.rules.n);
+  assert.equal(route.length,steps[i]);
+  tick(g,s,180);assert.equal(s.ended,'');
+  const before=JSON.stringify(s.c);
+  for(const target of [-1,route[0]]){const {x,y}=target<0?{x:-10,y:0}:strategyMarker(g,target,605);act(g,s,x,false,y,605)}
+  assert.equal(s.c.moves,1);assert.ok(strategyUndo(g,s));
+  assert.equal(JSON.stringify(s.c),before);
+  for(const target of route){const {x,y}=strategyMarker(g,target,605);act(g,s,x,false,y,605)}
+  assert.equal(s.ended,'win');assert.equal(s.c.moves,steps[i]);
+ }
+}
+const takeoverMerge=player(postal[0]), p=mergeLayout(685);
+act(postal[0],takeoverMerge,p.x+30,false,p.top+25,685);
+const transferred=takeover(postal[0],takeoverMerge);
+transferred.justHanded=true;
+act(postal[0],transferred,p.x+30,false,p.top+25,685);
+assert.equal(transferred.c.selected,0);
+delete transferred.justHanded;
+act(postal[0],transferred,p.x+30,false,p.top+25,685);
+assert.equal(transferred.c.selected,-1);
+console.log('10 个策略关卡：最短解、自主操作、无倒计时和撤销测试通过；甜点邮局接手不误取消。');

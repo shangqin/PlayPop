@@ -86,7 +86,11 @@ export function mergeHit(g,s,x,y,h,keyboard){
  const l=mergeLayout(h),col=Math.floor((x-l.x)/l.step),row=Math.floor((y-l.top)/l.step);
  if(x>=l.x&&x<l.x+264&&y>=l.order-6&&y<=l.order+43){mergeMove(g,s,-2);return}
  if(x>=l.x&&x<l.x+264&&y>=l.supply&&y<=l.supply+44){mergeMove(g,s,-1);return}
- if(col>=0&&col<4&&row>=0&&row<3)mergeMove(g,s,row*4+col);
+ if(col>=0&&col<4&&row>=0&&row<3){
+  const i=row*4+col;
+  if(s.justHanded&&s.c.selected===i)return;
+  mergeMove(g,s,i);
+ }
 }
 export function mergeMarker(i,h){
  const l=mergeLayout(h);
